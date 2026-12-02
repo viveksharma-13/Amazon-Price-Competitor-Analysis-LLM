@@ -2,7 +2,7 @@
 
 **AI-powered Amazon price intelligence platform** — scrape product data, analyze competitors, and generate LLM-powered pricing insights.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-00D4AA?style=for-the-badge&logo=streamlit)](https://amazon-price-analyzer.streamlit.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-00D4AA?style=for-the-badge&logo=streamlit)](https://viveksharma.dev)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/viveksharma-13/Amazon-Price-Competitor-Analysis-LLM)
 
 ---
