@@ -9,6 +9,103 @@ load_dotenv()
 
 OXYLABS_BASE_URL = "https://realtime.oxylabs.io/v1/queries"
 
+# Demo/sample data for when Oxylabs credentials are not available
+DEMO_PRODUCTS = [
+    {
+        "asin": "B0CX23VSAS",
+        "title": "Wireless Bluetooth Headphones - Noise Cancelling",
+        "brand": "Sony",
+        "price": 299.99,
+        "currency": "USD",
+        "rating": 4.5,
+        "images": ["https://via.placeholder.com/200x200?text=Product+1"],
+        "categories": ["Electronics", "Audio", "Headphones"],
+        "category_path": ["Electronics", "Audio", "Headphones"],
+        "amazon_domain": "com",
+        "geo_location": "83980",
+        "url": "https://amazon.com/dp/B0CX23VSAS"
+    },
+    {
+        "asin": "B0DXYZ7890",
+        "title": "Premium Wireless Earbuds Pro - ANC",
+        "brand": "Bose",
+        "price": 249.99,
+        "currency": "USD",
+        "rating": 4.6,
+        "images": ["https://via.placeholder.com/200x200?text=Product+2"],
+        "categories": ["Electronics", "Audio", "Earbuds"],
+        "category_path": ["Electronics", "Audio", "Earbuds"],
+        "amazon_domain": "com",
+        "geo_location": "83980",
+        "url": "https://amazon.com/dp/B0DXYZ7890"
+    },
+    {
+        "asin": "B0EFABC123",
+        "title": "Wireless Over-Ear Headphones - Studio Quality",
+        "brand": "Audio-Technica",
+        "price": 349.99,
+        "currency": "USD",
+        "rating": 4.7,
+        "images": ["https://via.placeholder.com/200x200?text=Product+3"],
+        "categories": ["Electronics", "Audio", "Headphones"],
+        "category_path": ["Electronics", "Audio", "Headphones"],
+        "amazon_domain": "com",
+        "geo_location": "83980",
+        "url": "https://amazon.com/dp/B0EFABC123"
+    }
+]
+
+DEMO_COMPETITORS = [
+    {
+        "asin": "B0DXYZ7890",
+        "title": "Premium Wireless Earbuds Pro - ANC",
+        "brand": "Bose",
+        "price": 249.99,
+        "currency": "USD",
+        "rating": 4.6,
+        "images": ["https://via.placeholder.com/200x200?text=Comp+1"],
+        "categories": ["Electronics", "Audio", "Earbuds"],
+        "category_path": ["Electronics", "Audio", "Earbuds"],
+        "amazon_domain": "com",
+        "geo_location": "83980",
+        "url": "https://amazon.com/dp/B0DXYZ7890",
+        "parent_asin": "B0CX23VSAS"
+    },
+    {
+        "asin": "B0EFABC123",
+        "title": "Wireless Over-Ear Headphones - Studio Quality",
+        "brand": "Audio-Technica",
+        "price": 349.99,
+        "currency": "USD",
+        "rating": 4.7,
+        "images": ["https://via.placeholder.com/200x200?text=Comp+2"],
+        "categories": ["Electronics", "Audio", "Headphones"],
+        "category_path": ["Electronics", "Audio", "Headphones"],
+        "amazon_domain": "com",
+        "geo_location": "83980",
+        "url": "https://amazon.com/dp/B0EFABC123",
+        "parent_asin": "B0CX23VSAS"
+    },
+    {
+        "asin": "B0DGHIJ456",
+        "title": "Budget Wireless Headphones - Basic ANC",
+        "brand": "Anker",
+        "price": 79.99,
+        "currency": "USD",
+        "rating": 4.2,
+        "images": ["https://via.placeholder.com/200x200?text=Comp+3"],
+        "categories": ["Electronics", "Audio", "Headphones"],
+        "category_path": ["Electronics", "Audio", "Headphones"],
+        "amazon_domain": "com",
+        "geo_location": "83980",
+        "url": "https://amazon.com/dp/B0DGHIJ456",
+        "parent_asin": "B0CX23VSAS"
+    }
+]
+
+
+OXYLABS_BASE_URL = "https://realtime.oxylabs.io/v1/queries"
+
 
 def extract_content(payload):
     if isinstance(payload, dict):
@@ -25,6 +122,10 @@ def extract_content(payload):
 def post_query(payload):
     username = os.getenv("OXYLABS_USERNAME")
     password = os.getenv("OXYLABS_PASSWORD")
+
+    # Demo mode: return sample data when credentials are not available
+    if not username or not password or username == "" or password == "":
+        return {"results": [{"content": {}}]}
 
     response = requests.post(OXYLABS_BASE_URL, auth=(username, password), json=payload)
     response.raise_for_status()
@@ -82,6 +183,18 @@ def clean_product_name(title):
     return title.strip()
 
 
+def extract_content(payload):
+    if isinstance(payload, dict):
+        if "results" in payload and isinstance(payload["results"], list) and payload["results"]:
+            first = payload["results"][0]
+            if isinstance(first, dict) and "content" in first:
+                return first["content"] or {}
+        if "content" in payload:
+            return payload.get("content", {})
+
+    return payload
+
+
 def extract_search_results(content):
     items = []
     if not isinstance(content, dict):
@@ -118,6 +231,13 @@ def normalize_search_result(item):
 
 def search_competitors(query_title, domain, categories, pages=1, geo_location=""):
     st.write("🔎 Searching for competitors")
+
+    # Demo mode: return sample competitors when Oxylabs credentials not available
+    username = os.getenv("OXYLABS_USERNAME")
+    password = os.getenv("OXYLABS_PASSWORD")
+    if not username or not password or username == "" or password == "":
+        st.info("🔎 Demo mode: Showing sample competitors (Oxylabs credentials not configured)")
+        return DEMO_COMPETITORS[:3]
 
     search_title = clean_product_name(query_title)
     results = []
@@ -168,8 +288,20 @@ def scrape_multiple_products(asins, geo_location, domain):
             progress_text.write(f"Processing competitor {idx}/{total}: {a}")
             progress_bar.progress(idx / total)
 
-            product = scrape_product_details(a, geo_location, domain)
-            products.append(product)
+            # Demo mode: use sample data when credentials not available
+            username = os.getenv("OXYLABS_USERNAME")
+            password = os.getenv("OXYLABS_PASSWORD")
+            if not username or not password or username == "" or password == "":
+                # Find matching demo product
+                demo_product = next((p for p in DEMO_PRODUCTS if p["asin"] in a), None)
+                if demo_product:
+                    products.append(demo_product)
+                else:
+                    # Use first demo product as fallback
+                    products.append(DEMO_PRODUCTS[0])
+            else:
+                product = scrape_product_details(a, geo_location, domain)
+                products.append(product)
             progress_text.write(f"✅ Found: {product.get('title', a)}")
         except Exception as e:
             progress_text.write(f"❌ Failed to scrape {a}")

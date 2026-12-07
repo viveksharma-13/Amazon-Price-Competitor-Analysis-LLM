@@ -37,6 +37,7 @@ def format_competitors(db, parent_asin):
         for c in comps
     ]
 
+
 def analyze_competitors(asin):
     from langchain_openai import ChatOpenAI
     from langchain.prompts import PromptTemplate
@@ -45,6 +46,32 @@ def analyze_competitors(asin):
     db = Database()
     product = db.get_product(asin)
     competitors = format_competitors(db, asin)
+
+    # Check if OpenAI API key is available
+    openai_key = os.getenv("OPENAI_API_KEY")
+    if not openai_key or openai_key == "":
+        # Demo mode: return structured fallback analysis without calling OpenAI
+        st.warning("⚠️ OpenAI API key not configured. Showing basic analysis without LLM.")
+
+        product = db.get_product(asin)
+        comps = format_competitors(db, asin)
+
+        lines = [
+            "Summary:\nThis is a demo analysis. OpenAI API key not configured - showing basic comparison only.",
+            "\nPositioning:\nProduct positioning analysis requires OpenAI API key.",
+            "\nCompetitors Found:"
+        ]
+
+        for c in competitors[:5]:
+            currency = c.currency if c.currency else ""
+            price_str = f"{currency} {c.price}" if currency else f"${c.price}" if c.price else "N/A"
+            lines.append(f"- {c.asin} | {c.title} | {price_str} | {c.rating}")
+
+        lines.append("\nRecommendations:")
+        lines.append("- Configure OpenAI API key for detailed AI analysis")
+        lines.append("- Add Oxylabs credentials for live competitor scraping")
+
+        return "\n".join(lines)
 
     parser = PydanticOutputParser(pydantic_object=AnalysisOutput)
 
@@ -103,3 +130,18 @@ def analyze_competitors(asin):
             lines.append(f"- {r}")
 
     return "\n".join(lines)
+
+
+def format_competitors(db, parent_asin):
+    comps = db.search_products({"parent_asin": parent_asin})
+    return [
+        {
+            "asin": c["asin"],
+            "title": c["title"],
+            "price": c["price"],
+            "currency": c.get("currency"),
+            "rating": c["rating"],
+            "amazon_domain": c.get("amazon_domain")
+        }
+        for c in comps
+    ]
